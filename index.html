@@ -1,0 +1,776 @@
+a<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Groundplan — AI Garden &amp; Landscape Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EFEAE0;
+    --paper-card:#F8F5EC;
+    --ink:#24211D;
+    --ink-soft:#6B6355;
+    --rule:#DAD2C0;
+    --blueprint:#12332C;
+    --moss:#5E7B3F;
+    --moss-dark:#49602F;
+    --warn-bg:#F2E2D6;
+    --warn-line:#B5482A;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{ background:var(--paper); color:var(--ink); font-family:'Inter',sans-serif; font-size:15px; line-height:1.5; }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .display{font-family:'Space Grotesk',sans-serif;}
+
+  header{
+    display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+    padding:22px 28px 18px; border-bottom:1.5px solid var(--ink); flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:baseline; gap:12px;}
+  .brand .mark{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:34px; height:34px; border:1.5px solid var(--ink); border-radius:3px;
+    font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:600;
+  }
+  h1.display{font-size:22px; margin:0; letter-spacing:0.01em; font-weight:700;}
+  header .tagline{color:var(--ink-soft); font-size:13.5px; max-width:440px; text-align:right;}
+
+  .shell{ display:grid; grid-template-columns:340px 1fr; gap:0; min-height:calc(100vh - 78px); }
+  @media (max-width:920px){ .shell{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--paper-card); border-right:1.5px solid var(--ink);
+    padding:22px 22px 100px; max-height:calc(100vh - 78px); overflow-y:auto;
+  }
+  @media (max-width:920px){ .panel{ max-height:none; border-right:none; border-bottom:1.5px solid var(--ink);} }
+
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--moss-dark); margin:22px 0 10px; display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow:first-of-type{margin-top:2px;}
+  .eyebrow::after{content:""; flex:1; height:1px; background:var(--rule);}
+
+  .field{margin-bottom:12px;}
+  .field label{ display:flex; justify-content:space-between; gap:6px; font-size:12.5px; color:var(--ink-soft); margin-bottom:5px; }
+  .field label .val{font-family:'JetBrains Mono',monospace; color:var(--ink); font-weight:600;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+
+  input[type="number"], select{
+    width:100%; padding:9px 10px; border:1.3px solid var(--ink); background:#fff; color:var(--ink);
+    border-radius:2px; font-family:'JetBrains Mono',monospace; font-size:13.5px; appearance:none;
+  }
+  select{cursor:pointer;}
+  input[type="range"]{width:100%; accent-color:var(--moss-dark);}
+
+  .toggle-row{ display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px dashed var(--rule); }
+  .toggle-row:last-child{border-bottom:none;}
+  .toggle-row .t-label{font-size:13.5px; font-weight:500;}
+  .toggle-row .t-sub{display:block; font-size:11.5px; color:var(--ink-soft); font-weight:400; margin-top:1px;}
+
+  .switch{position:relative; width:38px; height:21px; flex:none;}
+  .switch input{position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer;}
+  .switch .track{ position:absolute; inset:0; background:#D8D0BF; border:1.3px solid var(--ink); border-radius:12px; transition:background .15s; }
+  .switch .knob{ position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--paper-card); border:1.3px solid var(--ink); transition:left .15s; }
+  .switch input:checked + .track{background:var(--moss);}
+  .switch input:checked + .track .knob{left:19px;}
+
+  .sub-select{margin-top:8px;}
+  .hidden{display:none !important;}
+
+  .seg{display:flex; gap:6px; flex-wrap:wrap;}
+  .seg button{
+    flex:1; min-width:60px; padding:8px 6px; border:1.3px solid var(--ink); background:#fff;
+    font-family:'JetBrains Mono',monospace; font-size:12px; cursor:pointer; border-radius:2px; color:var(--ink);
+  }
+  .seg button.active{background:var(--ink); color:var(--paper-card);}
+
+  .generate-btn{
+    width:100%; margin-top:20px; padding:13px; border:1.5px solid var(--ink); background:var(--moss);
+    color:#fff; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14.5px;
+    letter-spacing:0.01em; cursor:pointer; border-radius:2px;
+  }
+  .generate-btn:hover{background:var(--moss-dark);}
+  .generate-btn:active{transform:translateY(1px);}
+
+  main{padding:22px 26px 40px;}
+  .warn-banner{
+    background:var(--warn-bg); border:1.3px solid var(--warn-line); color:#5C2412;
+    padding:10px 14px; font-size:13px; border-radius:2px; margin-bottom:16px; display:flex; gap:9px; align-items:flex-start;
+  }
+  .warn-banner b{white-space:nowrap;}
+
+  .presets{display:flex; gap:8px;}
+  .preset-btn{
+    flex:1; padding:9px 6px; border:1.3px dashed var(--moss-dark); background:transparent;
+    font-family:'JetBrains Mono',monospace; font-size:11px; cursor:pointer; border-radius:2px; color:var(--moss-dark); line-height:1.3;
+  }
+  .preset-btn:hover{background:var(--moss); color:#fff; border-style:solid;}
+
+  .view-toggle-wrap{display:flex; justify-content:flex-end; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+  .view-toggle-wrap .seg{width:auto;}
+  .view-toggle-wrap .seg button{flex:none; min-width:96px;}
+
+  .canvas-wrap{ background:var(--blueprint); border:1.5px solid var(--ink); padding:14px; position:relative; overflow:hidden; }
+  .canvas-wrap svg{display:block; width:100%; height:auto; transition:opacity .18s ease;}
+
+  .legend{display:flex; flex-wrap:wrap; gap:8px 16px; margin-top:12px; padding:12px 14px; background:var(--paper-card); border:1.3px solid var(--ink);}
+  .legend-item{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--ink-soft);}
+  .legend-swatch{width:13px; height:13px; border:1px solid var(--ink); border-radius:2px; flex:none;}
+
+  .notes{ margin-top:16px; background:var(--paper-card); border:1.3px solid var(--ink); padding:16px 18px; }
+  .notes .eyebrow{margin-top:0;}
+  .notes ul{margin:0; padding-left:18px;}
+  .notes li{font-size:13.5px; margin-bottom:6px;}
+  .notes li:last-child{margin-bottom:0;}
+
+  .stats-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--ink); border:1.3px solid var(--ink); margin-top:16px; }
+  @media (max-width:760px){ .stats-grid{grid-template-columns:repeat(2,1fr);} }
+  .stat{background:var(--paper-card); padding:14px 16px;}
+  .stat .k{font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px;}
+  .stat .v{font-family:'JetBrains Mono',monospace; font-size:19px; font-weight:600;}
+  .stat .v small{font-size:12px; font-weight:400; color:var(--ink-soft);}
+  .stat.c-hard{border-top:3px solid #D98B4A;}
+  .stat.c-green{border-top:3px solid #7FA05F;}
+  .stat.c-tree{border-top:3px solid #4C6431;}
+  .stat.c-cost{border-top:3px solid #2E92A6;}
+
+  table.item-table{width:100%; border-collapse:collapse; margin-top:16px; background:var(--paper-card); border:1.3px solid var(--ink);}
+  table.item-table caption{
+    text-align:left; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--moss-dark); padding:12px 16px 8px;
+  }
+  table.item-table th, table.item-table td{ text-align:left; padding:8px 16px; font-size:13px; border-top:1px dashed var(--rule); }
+  table.item-table th{font-weight:600; color:var(--ink-soft); font-size:11.5px; text-transform:uppercase; letter-spacing:0.05em; border-top:none;}
+  table.item-table td.num, table.item-table th.num{font-family:'JetBrains Mono',monospace; text-align:right;}
+
+  .cost-disclaimer{font-size:11.5px; color:var(--ink-soft); margin-top:8px; line-height:1.5;}
+
+  .contact-links{display:flex; gap:16px; flex-wrap:wrap; margin-top:6px;}
+  .contact-links a{color:var(--ink); text-decoration:none; border-bottom:1.3px solid var(--moss-dark); padding-bottom:1px; font-weight:500;}
+  .contact-links a:hover{color:var(--moss-dark);}
+
+  footer{padding:18px 26px 30px; color:var(--ink-soft); font-size:12px; border-top:1px dashed var(--rule); margin-top:10px;}
+  footer .credit{margin-top:10px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="mark">G·P</span>
+    <h1 class="display">Groundplan</h1>
+  </div>
+  <div class="tagline">A rule-based design engine that turns yard size, lawn, patio, planting &amp; water-feature requirements into a scaled garden plan.</div>
+</header>
+
+<div class="shell">
+  <div class="panel">
+
+    <div class="eyebrow">Quick presets — 2 ready blueprints</div>
+    <div class="presets">
+      <button class="preset-btn" id="presetCourtyard">Cozy Courtyard<br>small · patio · fire pit</button>
+      <button class="preset-btn" id="presetResort">Resort Backyard<br>large · pool-side pond · pergola</button>
+    </div>
+
+    <div class="eyebrow">Yard</div>
+    <div class="row2">
+      <div class="field">
+        <label>Yard width <span class="val" id="lblYardW">50 ft</span></label>
+        <input type="range" id="yardW" min="22" max="120" step="1" value="50">
+      </div>
+      <div class="field">
+        <label>Yard depth <span class="val" id="lblYardD">70 ft</span></label>
+        <input type="range" id="yardD" min="24" max="140" step="1" value="70">
+      </div>
+    </div>
+
+    <div class="eyebrow">Hardscape</div>
+
+    <div class="toggle-row">
+      <div><span class="t-label">Patio / deck</span><span class="t-sub">Off the back of the house</span></div>
+      <label class="switch"><input type="checkbox" id="hasPatio" checked><span class="track"><span class="knob"></span></span></label>
+    </div>
+    <div class="sub-select" id="wrapPatioSize">
+      <select id="patioSize">
+        <option value="small">Small patio (~180 sq ft)</option>
+        <option value="medium" selected>Medium deck (~320 sq ft)</option>
+        <option value="large">Large deck (~480 sq ft)</option>
+      </select>
+    </div>
+
+    <div class="toggle-row">
+      <div><span class="t-label">Fire pit</span><span class="t-sub">Seating area, near the patio</span></div>
+      <label class="switch"><input type="checkbox" id="hasFirepit" checked><span class="track"><span class="knob"></span></span></label>
+    </div>
+
+    <div class="toggle-row">
+      <div><span class="t-label">Pergola</span><span class="t-sub">Open-lattice shade structure</span></div>
+      <label class="switch"><input type="checkbox" id="hasPergola"><span class="track"><span class="knob"></span></span></label>
+    </div>
+
+    <div class="eyebrow">Planting &amp; water</div>
+
+    <div class="toggle-row">
+      <div><span class="t-label">Flower beds</span><span class="t-sub">Ornamental borders</span></div>
+      <label class="switch"><input type="checkbox" id="hasFlowerbeds" checked><span class="track"><span class="knob"></span></span></label>
+    </div>
+
+    <div class="toggle-row">
+      <div><span class="t-label">Kitchen garden</span><span class="t-sub">Raised veg beds</span></div>
+      <label class="switch"><input type="checkbox" id="hasVegGarden"><span class="track"><span class="knob"></span></span></label>
+    </div>
+
+    <div class="toggle-row">
+      <div><span class="t-label">Pond / water feature</span><span class="t-sub">Sits in its own zone</span></div>
+      <label class="switch"><input type="checkbox" id="hasPond"><span class="track"><span class="knob"></span></span></label>
+    </div>
+
+    <div class="field" style="margin-top:10px;">
+      <label>Trees <span class="val" id="lblTrees">4</span></label>
+      <input type="range" id="treeCount" min="0" max="10" step="1" value="4">
+    </div>
+
+    <div class="toggle-row">
+      <div><span class="t-label">Perimeter fence</span><span class="t-sub">Solid boundary line</span></div>
+      <label class="switch"><input type="checkbox" id="hasFence" checked><span class="track"><span class="knob"></span></span></label>
+    </div>
+
+    <div class="eyebrow">Character</div>
+    <div class="field">
+      <label>Style</label>
+      <select id="style">
+        <option value="modern">Modern — larger hardscape, clean beds</option>
+        <option value="cottage">Cottage — informal, planting-forward</option>
+        <option value="formal">Formal — symmetric, manicured lawn</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Budget tier</label>
+      <select id="budget">
+        <option value="economy">Economy finishes</option>
+        <option value="standard" selected>Standard finishes</option>
+        <option value="luxury">Luxury finishes</option>
+      </select>
+    </div>
+
+    <button class="generate-btn" id="genBtn">Generate plan</button>
+  </div>
+
+  <main>
+    <div id="warnings"></div>
+
+    <div class="view-toggle-wrap">
+      <div class="seg" id="viewToggle">
+        <button data-v="2d" class="active">Blueprint</button>
+        <button data-v="3d">3D Model</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap"><div id="svgHost"></div></div>
+
+    <div class="legend" id="legend"></div>
+
+    <div class="notes">
+      <div class="eyebrow">Design engine notes</div>
+      <ul id="notesList"></ul>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <table class="item-table" id="itemTable">
+      <caption>Zone-by-zone breakdown</caption>
+      <thead><tr><th>Feature</th><th class="num">Width</th><th class="num">Depth</th><th class="num">Area</th></tr></thead>
+      <tbody id="itemTableBody"></tbody>
+    </table>
+    <div class="cost-disclaimer">Cost figures are generic per-square-foot landscaping planning estimates in USD, not a quote — actual cost depends heavily on region, materials, and site conditions. Confirm with a local landscaper before budgeting.</div>
+  </main>
+</div>
+
+<footer>
+  Groundplan generates layouts with the same deterministic, rule-based space-allocation engine as Planline (zone weighting + proportional packing) — it is a design aid for exploring options, not a construction drawing.
+  <div class="credit">
+    Built by Musharib Ramzan —
+    <div class="contact-links">
+      <a href="https://github.com/musharibramzan950-bit" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/musharib-ramzan-6609a739b" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://linktr.ee/Musharib_" target="_blank" rel="noopener">Linktree — all links</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= constants ================= */
+  const PATIO = { small:{w:1.0,areaLabel:'~180 sq ft',cost:6500}, medium:{w:1.5,areaLabel:'~320 sq ft',cost:11500}, large:{w:2.1,areaLabel:'~480 sq ft',cost:17500} };
+  const BUDGET = { economy:{rate:8,label:'Economy'}, standard:{rate:16,label:'Standard'}, luxury:{rate:32,label:'Luxury'} };
+  const STYLE_NOTE = {
+    modern: 'Modern style: hardscape (patio/deck) is given a larger share of the plan, beds kept geometric.',
+    cottage: 'Cottage style: planting is prioritized — flower beds get extra room at the expense of the lawn, for a fuller, informal look.',
+    formal: 'Formal style: the lawn is kept dominant and unbroken for a clean, symmetric, manicured effect.'
+  };
+  const WALL_GAP = 1.2, CORRIDOR_GAP = 2.4;
+
+  const COL = {
+    line:'#E7F2E0', lineDim:'rgba(231,242,224,0.20)', plotLine:'rgba(231,242,224,0.55)',
+    dimLine:'#A9C9A0', textMain:'#F1F7EC', textDim:'#B9D4B2',
+    brass:'#E3C97E'
+  };
+  const ROOM_COLORS = { entertain:'#D98B4A', lawn:'#7FA05F', flower:'#C77DA0', veg:'#8FA84E', water:'#2E92A6' };
+  const CATEGORY_LABEL = { entertain:'Hardscape (patio/fire pit/pergola)', lawn:'Lawn', flower:'Flower Beds', veg:'Kitchen Garden', water:'Water Feature' };
+  const HOUSE_COLOR = '#93A0AE';
+  const ROOF_COLOR = '#B06B3F';
+  const TREE_TRUNK = '#7A5A3A', TREE_CANOPY = '#4C6431';
+
+  const PRESETS = {
+    courtyard: { yardW:30, yardD:42, hasPatio:true, patioSize:'small', hasFirepit:true, hasPergola:false, hasFlowerbeds:false, hasVegGarden:false, hasPond:false, treeCount:2, hasFence:true, style:'cottage', budget:'economy' },
+    resort:    { yardW:90, yardD:130, hasPatio:true, patioSize:'large', hasFirepit:false, hasPergola:true, hasFlowerbeds:true, hasVegGarden:true, hasPond:true, treeCount:8, hasFence:true, style:'modern', budget:'luxury' }
+  };
+
+  /* ================= dom refs ================= */
+  const $ = id => document.getElementById(id);
+  const yardWEl=$('yardW'), yardDEl=$('yardD'), treeCountEl=$('treeCount');
+  const hasPatioEl=$('hasPatio'), patioSizeEl=$('patioSize'), wrapPatioSize=$('wrapPatioSize');
+  const hasFirepitEl=$('hasFirepit'), hasPergolaEl=$('hasPergola');
+  const hasFlowerbedsEl=$('hasFlowerbeds'), hasVegGardenEl=$('hasVegGarden'), hasPondEl=$('hasPond');
+  const hasFenceEl=$('hasFence'), styleEl=$('style'), budgetEl=$('budget');
+  const viewToggle=$('viewToggle');
+  let viewMode = '2d';
+
+  /* ================= layout engine (same pattern as Planline) ================= */
+  function layoutZoneGapped(zoneX, zoneY, zoneW, zoneH, rooms){
+    const usableW = Math.max(1, zoneW - WALL_GAP*(rooms.length-1));
+    const totalW = rooms.reduce((s,r)=>s+r.weight,0) || 1;
+    let curX = zoneX; const out=[];
+    rooms.forEach(r=>{
+      const w=(r.weight/totalW)*usableW;
+      out.push({...r, x:curX, y:zoneY, w, h:zoneH});
+      curX += w + WALL_GAP;
+    });
+    return out;
+  }
+  function layoutZonesGapped(fx, fy, fw, fh, zones){
+    zones = zones.filter(z=>z.rooms.length>0);
+    const usableH = Math.max(1, fh - CORRIDOR_GAP*(zones.length-1));
+    const totalH = zones.reduce((s,z)=>s+z.heightWeight,0) || 1;
+    let curY = fy; const all=[];
+    zones.forEach(z=>{
+      const zh = (z.heightWeight/totalH)*usableH;
+      all.push(...layoutZoneGapped(fx, curY, fw, zh, z.rooms));
+      curY += zh + CORRIDOR_GAP;
+    });
+    return all;
+  }
+
+  /* ================= site plan ================= */
+  function clamp(v,lo,hi){ return Math.max(lo, Math.min(hi, v)); }
+
+  function computeSitePlan(inp){
+    const warnings = [];
+    const W = inp.yardW, D = inp.yardD;
+    const houseWidth = clamp(W*0.55, 16, 46);
+    const houseDepth = 12;
+    const houseX = (W-houseWidth)/2, houseY = 0;
+    const fenceMargin = inp.hasFence ? 2 : 3;
+    const gap = 4;
+
+    let footprintW = W - 2*fenceMargin;
+    const footprintY = houseDepth + gap;
+    const availableH = D - footprintY;
+    let desiredH = availableH - fenceMargin;
+
+    if (footprintW < 14 || desiredH < 14){
+      warnings.push('This yard is tight for everything requested — the planting/hardscape area has been compressed. Consider a larger yard or fewer features.');
+    }
+    const safeMaxH = Math.max(2, availableH - 0.5);
+    footprintW = Math.max(8, Math.min(footprintW, W - 2*fenceMargin));
+    const footprintH = clamp(desiredH, Math.min(6, safeMaxH), safeMaxH);
+    const footprint = { x:fenceMargin, y:footprintY, w:footprintW, h:footprintH };
+
+    const doorX = houseX + houseWidth/2;
+    const pathW = 3.5;
+    const pathX = clamp(doorX - pathW/2, footprint.x, footprint.x+footprint.w-pathW);
+    const path = { x:pathX, y:houseDepth, w:pathW, h: footprint.y-houseDepth };
+
+    const trees = placeTrees(inp.treeCount, footprint.x, footprint.y, footprint.w, footprint.h);
+
+    return { W, D, house:{x:houseX,y:houseY,w:houseWidth,h:houseDepth}, footprint, path, trees, warnings };
+  }
+
+  function placeTrees(count, gx, gy, gw, gh){
+    if (count<=0) return [];
+    const leftLen=gh, bottomLen=gw, rightLen=gh;
+    const total = leftLen+bottomLen+rightLen;
+    const pts = [];
+    for (let i=0;i<count;i++){
+      const t = (i+0.5)/count * total;
+      let x,y;
+      if (t < leftLen){ x=gx; y=gy+t; }
+      else if (t < leftLen+bottomLen){ x=gx+(t-leftLen); y=gy+gh; }
+      else { x=gx+gw; y=gy+gh-(t-leftLen-bottomLen); }
+      pts.push({x,y});
+    }
+    return pts;
+  }
+
+  /* ================= zone / item program ================= */
+  function buildGardenItems(inp){
+    const entertain = [];
+    if (inp.hasPatio){
+      let w = PATIO[inp.patioSize].w;
+      if (inp.style==='modern') w *= 1.25;
+      entertain.push({ id:'patio', label:'Patio / Deck', weight:w, category:'entertain' });
+    }
+    if (inp.hasFirepit) entertain.push({ id:'firepit', label:'Fire Pit', weight:0.35, category:'entertain' });
+    if (inp.hasPergola) entertain.push({ id:'pergola', label:'Pergola', weight:0.7, category:'entertain' });
+
+    const green = [];
+    let lawnWeight = 1.6;
+    if (inp.hasFlowerbeds) lawnWeight -= (inp.style==='cottage' ? 0.55 : 0.3);
+    if (inp.hasVegGarden) lawnWeight -= 0.3;
+    if (inp.style==='formal') lawnWeight += 0.5;
+    green.push({ id:'lawn', label:'Lawn', weight:Math.max(0.5,lawnWeight), category:'lawn' });
+    if (inp.hasFlowerbeds) green.push({ id:'flowerbed', label:'Flower Beds', weight: inp.style==='cottage'?0.95:0.6, category:'flower' });
+    if (inp.hasVegGarden) green.push({ id:'veggarden', label:'Kitchen Garden', weight:0.8, category:'veg' });
+
+    const zones = [
+      { label:'Entertaining', heightWeight:0.38, rooms:entertain },
+      { label:'Green & Growing', heightWeight:0.44, rooms:green }
+    ];
+    if (inp.hasPond){
+      zones.push({ label:'Water', heightWeight:0.18, rooms:[{ id:'pond', label:'Pond', weight:1, category:'water' }] });
+    }
+    return zones;
+  }
+
+  function buildGardenData(inp, site){
+    const fp = site.footprint;
+    const zones = buildGardenItems(inp);
+    const items = layoutZonesGapped(fp.x, fp.y, fp.w, fp.h, zones);
+    return { items };
+  }
+
+  /* ================= stats ================= */
+  function computeStats(inp, site, gardenData){
+    const fp = site.footprint;
+    const footprintArea = fp.w*fp.h;
+    const rate = BUDGET[inp.budget].rate;
+    let cost = footprintArea*rate;
+    if (inp.hasPatio) cost += PATIO[inp.patioSize].cost;
+    if (inp.hasPergola) cost += 6500;
+    if (inp.hasFirepit) cost += 1800;
+    if (inp.hasPond) cost += 14000;
+    if (inp.hasFence) cost += 2*(site.W+site.D)*22;
+    cost += inp.treeCount*350;
+
+    const greenArea = gardenData.items.filter(r=>['lawn','flower','veg'].includes(r.category)).reduce((s,r)=>s+r.w*r.h,0);
+    const greenPct = footprintArea>0 ? (greenArea/footprintArea)*100 : 0;
+
+    return { footprintArea, greenPct, cost };
+  }
+
+  /* ================= SVG rendering (2D blueprint) ================= */
+  function fmt(n){ return (Math.round(n*10)/10).toString(); }
+
+  function hDim(x1,x2,y,label,fs){
+    return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${COL.dimLine}" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
+      `<line x1="${x1}" y1="${y-0.9}" x2="${x1}" y2="${y+0.9}" stroke="${COL.dimLine}" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
+      `<line x1="${x2}" y1="${y-0.9}" x2="${x2}" y2="${y+0.9}" stroke="${COL.dimLine}" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
+      `<text x="${(x1+x2)/2}" y="${y-1.4}" fill="${COL.textDim}" font-size="${fs}" text-anchor="middle" font-family="JetBrains Mono, monospace">${label}</text>`;
+  }
+  function vDim(y1,y2,x,label,fs){
+    const midY=(y1+y2)/2;
+    return `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${COL.dimLine}" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
+      `<line x1="${x-0.9}" y1="${y1}" x2="${x+0.9}" y2="${y1}" stroke="${COL.dimLine}" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
+      `<line x1="${x-0.9}" y1="${y2}" x2="${x+0.9}" y2="${y2}" stroke="${COL.dimLine}" stroke-width="1" vector-effect="non-scaling-stroke"/>`+
+      `<text x="${x-1.6}" y="${midY}" fill="${COL.textDim}" font-size="${fs}" text-anchor="middle" font-family="JetBrains Mono, monospace" transform="rotate(-90 ${x-1.6} ${midY})">${label}</text>`;
+  }
+
+  function buildSVG(inp, site, gardenData){
+    const margin = Math.max(10, site.W*0.14);
+    const vw = site.W + margin*2;
+    const vh = site.D + margin*2 + 6;
+    const ox = margin, oy = margin;
+    const fs = vw*0.017, fsDim = vw*0.013, fsSmall = vw*0.011;
+
+    let s = `<svg viewBox="0 0 ${vw} ${vh}" xmlns="http://www.w3.org/2000/svg" font-family="Inter, sans-serif">`;
+    s += `<defs>
+      <pattern id="hatchHouse" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+        <line x1="0" y1="0" x2="0" y2="2" stroke="${COL.line}" stroke-width="0.35" opacity="0.5"/>
+      </pattern>
+    </defs>`;
+
+    let grid = '';
+    for(let gx=0; gx<=site.W; gx+=5){ grid += `<line x1="${ox+gx}" y1="${oy}" x2="${ox+gx}" y2="${oy+site.D}" stroke="${COL.lineDim}" stroke-width="1" vector-effect="non-scaling-stroke"/>`; }
+    for(let gy=0; gy<=site.D; gy+=5){ grid += `<line x1="${ox}" y1="${oy+gy}" x2="${ox+site.W}" y2="${oy+gy}" stroke="${COL.lineDim}" stroke-width="1" vector-effect="non-scaling-stroke"/>`; }
+    s += `<g>${grid}</g>`;
+
+    // plot boundary — solid if fenced, dashed if not
+    s += inp.hasFence
+      ? `<rect x="${ox}" y="${oy}" width="${site.W}" height="${site.D}" fill="none" stroke="${COL.plotLine}" stroke-width="2" vector-effect="non-scaling-stroke"/>`
+      : `<rect x="${ox}" y="${oy}" width="${site.W}" height="${site.D}" fill="none" stroke="${COL.plotLine}" stroke-width="1.4" stroke-dasharray="2.2,1.6" vector-effect="non-scaling-stroke"/>`;
+
+    // house block
+    const h = site.house;
+    s += `<rect x="${ox+h.x}" y="${oy+h.y}" width="${h.w}" height="${h.h}" fill="url(#hatchHouse)" stroke="${COL.line}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+    s += `<text x="${ox+h.x+h.w/2}" y="${oy+h.y+h.h/2}" fill="${COL.textMain}" font-size="${fs*0.85}" text-anchor="middle" font-family="JetBrains Mono, monospace">HOUSE (EXISTING)</text>`;
+
+    // path
+    const p = site.path;
+    s += `<rect x="${ox+p.x}" y="${oy+p.y}" width="${p.w}" height="${p.h}" fill="rgba(231,242,224,0.14)" stroke="${COL.dimLine}" stroke-width="0.6" stroke-dasharray="1.2,1" vector-effect="non-scaling-stroke"/>`;
+
+    // garden items
+    gardenData.items.forEach(r=>{
+      const rc = ROOM_COLORS[r.category] || COL.line;
+      s += `<rect x="${ox+r.x}" y="${oy+r.y}" width="${r.w}" height="${r.h}" fill="${rc}" fill-opacity="0.20" stroke="${rc}" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`;
+      const cx=ox+r.x+r.w/2, cy=oy+r.y+r.h/2;
+      const area = r.w*r.h;
+      if (area > 30){
+        s += `<text x="${cx}" y="${cy-fs*0.15}" fill="${COL.textMain}" font-size="${fs}" text-anchor="middle" font-family="JetBrains Mono, monospace">${r.label.toUpperCase()}</text>`;
+        s += `<text x="${cx}" y="${cy+fs*1.15}" fill="${COL.textDim}" font-size="${fsSmall}" text-anchor="middle" font-family="JetBrains Mono, monospace">${fmt(r.w)}'×${fmt(r.h)}'</text>`;
+      } else {
+        s += `<text x="${cx}" y="${cy+fsSmall*0.3}" fill="${COL.textMain}" font-size="${fsSmall}" text-anchor="middle" font-family="JetBrains Mono, monospace">${r.label.toUpperCase()}</text>`;
+      }
+    });
+
+    // trees
+    site.trees.forEach(t=>{
+      s += `<circle cx="${ox+t.x}" cy="${oy+t.y}" r="2.1" fill="${TREE_CANOPY}" fill-opacity="0.55" stroke="${TREE_CANOPY}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+      s += `<circle cx="${ox+t.x}" cy="${oy+t.y}" r="0.4" fill="${TREE_TRUNK}"/>`;
+    });
+
+    // dimension lines
+    const fp = site.footprint;
+    s += hDim(ox+fp.x, ox+fp.x+fp.w, oy+fp.y-3, fmt(fp.w)+"' GARDEN AREA", fsDim);
+    s += vDim(oy+fp.y, oy+fp.y+fp.h, ox+fp.x-3, fmt(fp.h)+"'", fsDim);
+    s += hDim(ox, ox+site.W, oy+site.D+4.5, fmt(site.W)+"' YARD WIDTH", fsDim);
+    s += vDim(oy, oy+site.D, ox-6.5, fmt(site.D)+"' YARD DEPTH", fsDim);
+
+    const nx = ox+site.W-6, ny = oy+6;
+    s += `<g>
+      <circle cx="${nx}" cy="${ny}" r="5.2" fill="none" stroke="${COL.brass}" stroke-width="0.8" vector-effect="non-scaling-stroke"/>
+      <path d="M${nx} ${ny-4} L${nx-1.6} ${ny+2} L${nx} ${ny+0.6} L${nx+1.6} ${ny+2} Z" fill="${COL.brass}"/>
+      <text x="${nx}" y="${ny+9}" fill="${COL.brass}" font-size="${fsSmall}" text-anchor="middle" font-family="JetBrains Mono, monospace">N</text>
+    </g>`;
+    s += `<text x="${ox}" y="${oy-3.5}" fill="${COL.textDim}" font-size="${fsSmall}" font-family="JetBrains Mono, monospace">SCALE — GRID = 5 FT</text>`;
+
+    s += `</svg>`;
+    return s;
+  }
+
+  /* ================= 3D isometric model ================= */
+  const ISO_COS = Math.cos(Math.PI/6), ISO_SIN = Math.sin(Math.PI/6);
+  function projPt(x,y,z){ return [ (x-y)*ISO_COS, (x+y)*ISO_SIN - z ]; }
+  function shade(hex, pct){
+    const c = hex.replace('#','');
+    const num = parseInt(c,16);
+    let r=(num>>16)&255, g=(num>>8)&255, b=num&255;
+    r = Math.max(0,Math.min(255, Math.round(r + pct*255)));
+    g = Math.max(0,Math.min(255, Math.round(g + pct*255)));
+    b = Math.max(0,Math.min(255, Math.round(b + pct*255)));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  function build3DModel(inp, site, gardenData){
+    const polys = []; const allPts = [];
+    function addFlat(pts3d, fill, depthKey, opts){
+      opts = opts || {};
+      const proj = pts3d.map(p=>projPt(p[0],p[1],p[2]));
+      proj.forEach(p=>allPts.push(p));
+      polys.push({ depth:depthKey, fill, pts:proj, stroke:opts.stroke||null, dash:opts.dash||null, opacity:opts.opacity!=null?opts.opacity:1 });
+    }
+    function addBox(rx,ry,rw,rh,z0,z1,colorHex,depthBase,topOpacity){
+      const top=[[rx,ry,z1],[rx+rw,ry,z1],[rx+rw,ry+rh,z1],[rx,ry+rh,z1]];
+      const right=[[rx,ry+rh,z0],[rx+rw,ry+rh,z0],[rx+rw,ry+rh,z1],[rx,ry+rh,z1]];
+      const left=[[rx,ry,z0],[rx,ry+rh,z0],[rx,ry+rh,z1],[rx,ry,z1]];
+      addFlat(right, shade(colorHex,-0.08), depthBase+0.2);
+      addFlat(left,  shade(colorHex,-0.24), depthBase+0.1);
+      addFlat(top,   shade(colorHex, 0.20), depthBase+0.5, {opacity: topOpacity!=null?topOpacity:1});
+    }
+
+    // ground
+    addFlat([[0,0,0],[site.W,0,0],[site.W,site.D,0],[0,site.D,0]], '#C9CFAE', -3000000);
+
+    // path
+    const p = site.path;
+    addFlat([[p.x,p.y,0.02],[p.x+p.w,p.y,0.02],[p.x+p.w,p.y+p.h,0.02],[p.x,p.y+p.h,0.02]], '#B7AC90', -2000000);
+
+    // house box + simple roof
+    const h = site.house;
+    addBox(h.x,h.y,h.w,h.h,0,9,HOUSE_COLOR,-1500000);
+    addFlat([[h.x-1,h.y-1,9],[h.x+h.w+1,h.y-1,9],[h.x+h.w+1,h.y+h.h+1,9],[h.x-1,h.y+h.h+1,9]], ROOF_COLOR, -1400000);
+
+    // fence (3 low walls, skip the house-facing edge)
+    if (inp.hasFence){
+      const fh = 3;
+      addBox(0,0,0.4,site.D,0,fh,'#8C8064',-1000000);           // left
+      addBox(site.W-0.4,0,0.4,site.D,0,fh,'#8C8064',-999000);   // right
+      addBox(0,site.D-0.4,site.W,0.4,0,fh,'#8C8064',-998000);   // back
+    }
+
+    // garden items
+    gardenData.items.forEach(r=>{
+      const color = ROOM_COLORS[r.category] || '#B7AE9C';
+      if (r.category==='lawn' || r.category==='flower' || r.category==='veg'){
+        addFlat([[r.x,r.y,0.03],[r.x+r.w,r.y,0.03],[r.x+r.w,r.y+r.h,0.03],[r.x,r.y+r.h,0.03]], color, 0+(r.x+r.y));
+      } else if (r.category==='water'){
+        addFlat([[r.x,r.y,0.01],[r.x+r.w,r.y,0.01],[r.x+r.w,r.y+r.h,0.01],[r.x,r.y+r.h,0.01]], shade(color,-0.1), 0+(r.x+r.y));
+      } else if (r.id==='patio'){
+        addBox(r.x,r.y,r.w,r.h,0,1.3,color,1000+(r.x+r.y));
+      } else if (r.id==='firepit'){
+        addBox(r.x,r.y,r.w,r.h,0,1.0,color,1000+(r.x+r.y));
+      } else if (r.id==='pergola'){
+        addBox(r.x,r.y,r.w,r.h,0,2.6,color,1000+(r.x+r.y));
+        addFlat([[r.x,r.y,8],[r.x+r.w,r.y,8],[r.x+r.w,r.y+r.h,8],[r.x,r.y+r.h,8]], shade(color,0.15), 2000+(r.x+r.y), {opacity:0.55});
+      }
+    });
+
+    // trees — trunk + lollipop canopy
+    site.trees.forEach((t,i)=>{
+      addBox(t.x-0.3,t.y-0.3,0.6,0.6,0,4,TREE_TRUNK,3000+i);
+      addFlat([[t.x-1.7,t.y-1.7,6.2],[t.x+1.7,t.y-1.7,6.2],[t.x+1.7,t.y+1.7,6.2],[t.x-1.7,t.y+1.7,6.2]], TREE_CANOPY, 3000+i+0.5, {opacity:0.9});
+    });
+
+    polys.sort((a,b)=>a.depth-b.depth);
+
+    const xs=allPts.map(p=>p[0]), ys=allPts.map(p=>p[1]);
+    const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
+    const margin = (maxX-minX)*0.06 + 4;
+    const vw = (maxX-minX) + margin*2;
+    const vh = (maxY-minY) + margin*2;
+    const ox = -minX + margin, oy = -minY + margin;
+
+    let s = `<svg viewBox="0 0 ${vw} ${vh}" xmlns="http://www.w3.org/2000/svg">`;
+    polys.forEach(pl=>{
+      const ptStr = pl.pts.map(pt=>`${(pt[0]+ox).toFixed(2)},${(pt[1]+oy).toFixed(2)}`).join(' ');
+      const strokeAttr = pl.stroke
+        ? `stroke="${pl.stroke}" stroke-width="1" stroke-dasharray="${pl.dash||'none'}" vector-effect="non-scaling-stroke"`
+        : `stroke="rgba(10,20,15,0.35)" stroke-width="0.6" vector-effect="non-scaling-stroke"`;
+      s += `<polygon points="${ptStr}" fill="${pl.fill}" ${strokeAttr} opacity="${pl.opacity}"/>`;
+    });
+    s += `<text x="${margin*0.4}" y="${vh-margin*0.35}" fill="${COL.textDim}" font-size="${vw*0.014}" font-family="JetBrains Mono, monospace">ISOMETRIC MASSING MODEL</text>`;
+    s += `</svg>`;
+    return s;
+  }
+
+  /* ================= notes / legend ================= */
+  function buildNotes(inp, site, gardenData, stats){
+    const notes = [];
+    notes.push(STYLE_NOTE[inp.style]);
+    if (inp.hasPatio && inp.hasFirepit) notes.push('Patio and fire pit are grouped in the same Entertaining zone, right off the house, so they read as one connected outdoor room.');
+    if (inp.hasPond) notes.push('The pond gets its own zone at the back of the yard, furthest from the house, for a quieter water feature.');
+    if (!inp.hasPatio && !inp.hasFirepit && !inp.hasPergola) notes.push('No hardscape selected — the whole garden footprint has gone to lawn and planting.');
+    if (site.trees.length) notes.push(`${site.trees.length} tree(s) are spaced evenly along the side and back fence lines to frame the yard without crowding the lawn.`);
+    notes.push(`Green coverage (lawn, beds, kitchen garden) is ${stats.greenPct.toFixed(0)}% of the ${Math.round(stats.footprintArea).toLocaleString()} sq ft garden area.`);
+    return notes;
+  }
+
+  function renderLegend(inp, gardenData){
+    const cats = new Set(gardenData.items.map(r=>r.category));
+    let html = '';
+    ['entertain','lawn','flower','veg','water'].forEach(c=>{
+      if (cats.has(c)) html += `<div class="legend-item"><span class="legend-swatch" style="background:${ROOM_COLORS[c]}"></span>${CATEGORY_LABEL[c]}</div>`;
+    });
+    html += `<div class="legend-item"><span class="legend-swatch" style="background:${HOUSE_COLOR}"></span>House (existing)</div>`;
+    if (site_trees_present()) html += `<div class="legend-item"><span class="legend-swatch" style="background:${TREE_CANOPY}"></span>Tree</div>`;
+    $('legend').innerHTML = html;
+    function site_trees_present(){ return +treeCountEl.value > 0; }
+  }
+
+  /* ================= master render ================= */
+  function readInputs(){
+    return {
+      yardW:+yardWEl.value, yardD:+yardDEl.value,
+      hasPatio:hasPatioEl.checked, patioSize:patioSizeEl.value,
+      hasFirepit:hasFirepitEl.checked, hasPergola:hasPergolaEl.checked,
+      hasFlowerbeds:hasFlowerbedsEl.checked, hasVegGarden:hasVegGardenEl.checked, hasPond:hasPondEl.checked,
+      treeCount:+treeCountEl.value, hasFence:hasFenceEl.checked,
+      style:styleEl.value, budget:budgetEl.value
+    };
+  }
+
+  function applyPreset(p){
+    yardWEl.value=p.yardW; yardDEl.value=p.yardD;
+    hasPatioEl.checked=p.hasPatio; patioSizeEl.value=p.patioSize;
+    hasFirepitEl.checked=p.hasFirepit; hasPergolaEl.checked=p.hasPergola;
+    hasFlowerbedsEl.checked=p.hasFlowerbeds; hasVegGardenEl.checked=p.hasVegGarden; hasPondEl.checked=p.hasPond;
+    treeCountEl.value=p.treeCount; hasFenceEl.checked=p.hasFence;
+    styleEl.value=p.style; budgetEl.value=p.budget;
+    render();
+  }
+
+  function render(){
+    $('lblYardW').textContent = yardWEl.value+' ft';
+    $('lblYardD').textContent = yardDEl.value+' ft';
+    $('lblTrees').textContent = treeCountEl.value;
+    wrapPatioSize.classList.toggle('hidden', !hasPatioEl.checked);
+
+    const inp = readInputs();
+    const site = computeSitePlan(inp);
+    const gardenData = buildGardenData(inp, site);
+    const stats = computeStats(inp, site, gardenData);
+
+    const warnEl = $('warnings');
+    warnEl.innerHTML = '';
+    site.warnings.forEach(w=>{
+      const d = document.createElement('div');
+      d.className = 'warn-banner';
+      d.innerHTML = '<b>Note —</b> <span>'+w+'</span>';
+      warnEl.appendChild(d);
+    });
+
+    $('svgHost').innerHTML = (viewMode==='3d') ? build3DModel(inp, site, gardenData) : buildSVG(inp, site, gardenData);
+
+    renderLegend(inp, gardenData);
+
+    const notesEl = $('notesList');
+    notesEl.innerHTML = '';
+    buildNotes(inp, site, gardenData, stats).forEach(n=>{
+      const li = document.createElement('li'); li.textContent = n; notesEl.appendChild(li);
+    });
+
+    const costLow = Math.round(stats.cost*0.9/1000)*1000;
+    const costHigh = Math.round(stats.cost*1.15/1000)*1000;
+    $('statsGrid').innerHTML = `
+      <div class="stat c-hard"><div class="k">Garden area</div><div class="v">${Math.round(stats.footprintArea).toLocaleString()} <small>sq ft</small></div></div>
+      <div class="stat c-green"><div class="k">Green coverage</div><div class="v">${stats.greenPct.toFixed(0)}<small>%</small></div></div>
+      <div class="stat c-tree"><div class="k">Trees planted</div><div class="v">${inp.treeCount}</div></div>
+      <div class="stat c-cost"><div class="k">Est. total cost</div><div class="v">$${(costLow/1000).toFixed(0)}k<small>–${(costHigh/1000).toFixed(0)}k</small></div></div>
+    `;
+
+    const tbody = $('itemTableBody');
+    tbody.innerHTML = '';
+    gardenData.items.forEach(r=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${r.label}</td><td class="num">${fmt(r.w)}'</td><td class="num">${fmt(r.h)}'</td><td class="num">${Math.round(r.w*r.h)} sq ft</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* ================= events ================= */
+  [yardWEl,yardDEl,treeCountEl,hasPatioEl,patioSizeEl,hasFirepitEl,hasPergolaEl,hasFlowerbedsEl,hasVegGardenEl,hasPondEl,hasFenceEl,styleEl,budgetEl]
+    .forEach(el=> el.addEventListener('input', render));
+
+  $('genBtn').addEventListener('click', render);
+  $('presetCourtyard').addEventListener('click', ()=> applyPreset(PRESETS.courtyard));
+  $('presetResort').addEventListener('click', ()=> applyPreset(PRESETS.resort));
+
+  viewToggle.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      viewToggle.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      viewMode = btn.dataset.v;
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
